@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — IntelliDoc{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="container">
+
+        <!-- Welcome Header -->
+        <div class="dash-header">
+            <div>
+                <h1>Hello, {{ request.user.first_name|default:request.user.username }} 👋</h1>
+                <p>What would you like to do with your documents today?</p>
+            </div>
+            <div class="dash-stats-row">
+                <div class="stat-chip"><strong>{{ stats.total }}</strong> Total</div>
+                <div class="stat-chip stat-green"><strong>{{ stats.done }}</strong> Done</div>
+                <div class="stat-chip stat-orange"><strong>{{ stats.processing }}</strong> Processing</div>
+            </div>
+        </div>
+
+        <!-- Tools Grid -->
+        <div class="section-header">
+            <h2>Choose a Tool</h2>
+        </div>
+        <div class="tools-grid">
+            {% for tool in tools %}
+            <a href="{% url 'upload_document' tool.id %}" class="tool-card tool-{{ forloop.counter }}">
+                <div class="tool-icon">{{ tool.icon }}</div>
+                <h3>{{ tool.name }}</h3>
+                <p>{{ tool.desc }}</p>
+                <span class="tool-arrow">→</span>
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- Recent Documents -->
+        {% if recent_docs %}
+        <div class="section-header" style="margin-top: 60px;">
+            <h2>Recent Documents</h2>
+            <a href="{% url 'document_list' %}" class="see-all">View all →</a>
+        </div>
+        <div class="docs-table">
+            {% for doc in recent_docs %}
+            <div class="doc-row">
+                <div class="doc-icon">📄</div>
+                <div class="doc-info">
+                    <span class="doc-name">{{ doc.title }}</span>
+                    <span class="doc-meta">{{ doc.uploaded_at|date:"M d, Y" }} · {{ doc.get_tool_used_display }}</span>
+                </div>
+                <span class="doc-status status-{{ doc.status }}">{{ doc.status|capfirst }}</span>
+                {% if doc.status == 'done' %}
+                <a href="{% url 'document_result' doc.id %}" class="btn btn-sm">View</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <h3>No documents yet</h3>
+            <p>Choose a tool above to process your first document</p>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Sign In — IntelliDoc{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-logo">⚡</div>
+            <h1>Welcome Back</h1>
+            <p>Sign in to access your document dashboard</p>
+        </div>
+
+        <form method="POST" class="auth-form">
+            {% csrf_token %}
+            {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+            <div class="form-group">
+                <label>Username</label>
+                {{ form.username }}
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                {{ form.password }}
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">
+                Sign In →
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Don't have an account? <a href="{% url 'signup' %}">Sign up free</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

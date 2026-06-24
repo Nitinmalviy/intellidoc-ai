@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Profile — IntelliDoc{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="container-sm">
+        <div class="profile-card">
+            <div class="profile-avatar">{{ request.user.first_name.0|default:request.user.username.0|upper }}</div>
+            <h1>{{ request.user.get_full_name|default:request.user.username }}</h1>
+            <p class="profile-email">{{ request.user.email }}</p>
+            <div class="profile-stats">
+                <div class="p-stat">
+                    <strong>{{ profile.documents_processed }}</strong>
+                    <span>Docs Processed</span>
+                </div>
+                <div class="p-stat">
+                    <strong>{{ request.user.date_joined|date:"M Y" }}</strong>
+                    <span>Member Since</span>
+                </div>
+            </div>
+        </div>
+
+        {% if recent_docs %}
+        <div class="section-header" style="margin-top:40px;">
+            <h2>Recent Activity</h2>
+        </div>
+        <div class="docs-table">
+            {% for doc in recent_docs %}
+            <div class="doc-row">
+                <div class="doc-icon">📄</div>
+                <div class="doc-info">
+                    <span class="doc-name">{{ doc.title }}</span>
+                    <span class="doc-meta">{{ doc.get_tool_used_display }} · {{ doc.uploaded_at|date:"M d" }}</span>
+                </div>
+                <span class="doc-status status-{{ doc.status }}">{{ doc.status|capfirst }}</span>
+                {% if doc.status == 'done' %}
+                <a href="{% url 'document_result' doc.id %}" class="btn btn-sm">View</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

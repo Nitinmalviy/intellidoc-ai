@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% block title %}Results — {{ doc.title }}{% endblock %}
+
+{% block content %}
+<div class="result-page">
+    <div class="container">
+
+        <a href="{% url 'dashboard' %}" class="back-link">← Back to Dashboard</a>
+
+        <!-- Result Header -->
+        <div class="result-header">
+            <div class="result-tool-icon">{{ tool.icon }}</div>
+            <div>
+                <h1>{{ tool.name }} Results</h1>
+                <p class="result-filename">📄 {{ doc.title }}</p>
+            </div>
+            <span class="doc-status status-done">✅ Done</span>
+        </div>
+
+        {% if result %}
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat-box">
+                <span class="stat-val">{{ result.word_count|default:0 }}</span>
+                <span class="stat-lbl">Words</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-val">{{ result.sentence_count|default:0 }}</span>
+                <span class="stat-lbl">Sentences</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-val">{{ result.char_count|default:0 }}</span>
+                <span class="stat-lbl">Characters</span>
+            </div>
+            {% if result.classification %}
+            <div class="stat-box">
+                <span class="stat-val">{{ result.classification }}</span>
+                <span class="stat-lbl">Type</span>
+            </div>
+            {% endif %}
+            {% if result.sentiment %}
+            <div class="stat-box">
+                <span class="stat-val sentiment-{{ result.sentiment|lower }}">
+                    {% if result.sentiment == 'POSITIVE' %}😊{% elif result.sentiment == 'NEGATIVE' %}😟{% else %}😐{% endif %}
+                    {{ result.sentiment }}
+                </span>
+                <span class="stat-lbl">Sentiment</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Result Panels -->
+        <div class="result-grid">
+
+            <!-- Summary -->
+            {% if result.summary %}
+            <div class="result-panel panel-full">
+                <div class="panel-header">
+                    <h3>📝 Summary</h3>
+                </div>
+                <div class="panel-body">
+                    <p class="summary-text">{{ result.summary }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Extracted Text -->
+            {% if doc.tool_used == 'extract_text' and result.raw_text %}
+            <div class="result-panel panel-full">
+                <div class="panel-header">
+                    <h3>🔍 Extracted Text</h3>
+                    <button class="btn-copy" onclick="copyText('extractedText')">Copy</button>
+                </div>
+                <div class="panel-body">
+                    <pre id="extractedText" class="extracted-text">{{ result.raw_text }}</pre>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Keywords -->
+            {% if result.keywords %}
+            <div class="result-panel">
+                <div class="panel-header">
+                    <h3>🏷️ Keywords</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="keyword-tags">
+                        {% for keyword in result.keywords %}
+                        <span class="keyword-tag">{{ keyword }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Named Entities -->
+            {% if result.entities %}
+            <div class="result-panel">
+                <div class="panel-header">
+                    <h3>🧠 Named Entities</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="entities-list">
+                        {% for entity in result.entities|slice:":15" %}
+                        <div class="entity-item">
+                            <span class="entity-text">{{ entity.text }}</span>
+                            <span class="entity-label label-{{ entity.label|lower }}">{{ entity.label }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- Q&A Section -->
+        {% if doc.tool_used == 'qa' %}
+        <div class="qa-section">
+            <div class="panel-header">
+                <h3>❓ Ask Questions</h3>
+                <p>Ask anything about this document</p>
+            </div>
+            <div class="qa-input-row">
+                <input type="text" id="questionInput" class="form-input" placeholder="e.g. What is the main conclusion?" />
+                <button class="btn btn-primary" onclick="askQuestion()">Ask →</button>
+            </div>
+            <div id="qaResults">
+                {% for qa in qa_sessions %}
+                <div class="qa-item">
+                    <div class="qa-q">Q: {{ qa.question }}</div>
+                    <div class="qa-a">A: {{ qa.answer }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Raw Text Accordion -->
+        {% if result.raw_text and doc.tool_used != 'extract_text' %}
+        <details class="raw-text-details">
+            <summary>Show extracted raw text</summary>
+            <pre class="extracted-text">{{ result.raw_text|truncatechars:3000 }}</pre>
+        </details>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <h3>No results available</h3>
+            <p>The document could not be processed. Please try again.</p>
+        </div>
+        {% endif %}
+
+        <div class="result-actions">
+            <a href="{% url 'upload_document' doc.tool_used %}" class="btn btn-primary">Process Another →</a>
+            <a href="{% url 'document_list' %}" class="btn btn-ghost">View All Documents</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyText(id) {
+    const text = document.getElementById(id).innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.btn-copy');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+}
+
+function askQuestion() {
+    const question = document.getElementById('questionInput').value.trim();
+    if (!question) return;
+
+    const docId = {{ doc.id }};
+    const resultsDiv = document.getElementById('qaResults');
+
+    // Show loading
+    const loadingItem = document.createElement('div');
+    loadingItem.className = 'qa-item qa-loading';
+    loadingItem.innerHTML = `<div class="qa-q">Q: ${question}</div><div class="qa-a">Thinking...</div>`;
+    resultsDiv.prepend(loadingItem);
+    document.getElementById('questionInput').value = '';
+
+    fetch(`/documents/ask/${docId}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}',
+        },
+        body: `question=${encodeURIComponent(question)}`,
+    })
+    .then(r => r.json())
+    .then(data => {
+        loadingItem.innerHTML = `
+            <div class="qa-q">Q: ${data.question}</div>
+            <div class="qa-a">A: ${data.answer || data.error}</div>
+        `;
+        loadingItem.classList.remove('qa-loading');
+    })
+    .catch(() => {
+        loadingItem.innerHTML = `<div class="qa-a">❌ Failed to get answer. Please try again.</div>`;
+    });
+}
+
+document.getElementById('questionInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') askQuestion();
+});
+</script>
+{% endblock %}
