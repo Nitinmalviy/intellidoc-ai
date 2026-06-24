@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}IntelliDoc - Smart Document Processing{% endblock %}</title>
+    {% load static %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    {% block extra_css %}{% endblock %}
+    <script>window.INTELLIDOC_API_URL = "{{ FASTAPI_BASE_URL }}";</script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="navbar">
+    <div class="nav-inner">
+        <a href="{% url 'home' %}" class="nav-logo">
+            <span class="logo-icon">⚡</span>
+            <span class="logo-text">IntelliDoc</span>
+        </a>
+        <div class="nav-links">
+            <span id="api-status-badge" class="api-status-badge" title="FastAPI backend">API …</span>
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}" class="nav-link">Dashboard</a>
+                <a href="{% url 'document_list' %}" class="nav-link">My Docs</a>
+                <a href="{% url 'profile' %}" class="nav-link nav-avatar">
+                    <span class="avatar-circle">{{ user.first_name.0|default:user.username.0|upper }}</span>
+                    {{ user.first_name|default:user.username }}
+                </a>
+                <a href="{% url 'logout' %}" class="btn btn-outline-sm">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-link">Login</a>
+                <a href="{% url 'signup' %}" class="btn btn-primary-sm">Get Started</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<!-- MESSAGES -->
+{% if messages %}
+<div class="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} fade-in">
+        {{ message }}
+        <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- MAIN CONTENT -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+    <div class="footer-inner">
+        <span class="footer-logo">⚡ IntelliDoc</span>
+        <span class="footer-copy">© 2024 · Built with Django, NLP & OCR</span>
+        <div class="footer-stack">
+            <span class="tech-badge">Python</span>
+            <span class="tech-badge">Django</span>
+            <span class="tech-badge">spaCy</span>
+            <span class="tech-badge">PostgreSQL</span>
+        </div>
+    </div>
+</footer>
+
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

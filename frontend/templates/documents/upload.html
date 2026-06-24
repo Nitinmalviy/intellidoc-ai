@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}{{ tool.name }} — IntelliDoc{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <div class="container-sm">
+
+        <a href="{% url 'dashboard' %}" class="back-link">← Back to Dashboard</a>
+
+        <div class="upload-header">
+            <div class="tool-icon-lg">{{ tool.icon }}</div>
+            <h1>{{ tool.name }}</h1>
+            <p>{{ tool.desc }}</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="upload-form" id="uploadForm">
+            {% csrf_token %}
+
+            <div class="dropzone" id="dropzone">
+                <input type="file" name="document" id="fileInput"
+                       accept=".pdf,.png,.jpg,.jpeg,.txt,.docx"
+                       class="file-input" required>
+                <div class="dropzone-content" id="dropzoneContent">
+                    <div class="drop-icon">☁️</div>
+                    <h3>Drag & drop your file here</h3>
+                    <p>or <span class="browse-link">browse files</span></p>
+                    <div class="file-types">PDF · PNG · JPG · TXT · DOCX · Max 10MB</div>
+                </div>
+                <div class="file-selected hidden" id="fileSelected">
+                    <div class="selected-icon">✅</div>
+                    <div class="selected-info">
+                        <span class="selected-name" id="selectedName"></span>
+                        <span class="selected-size" id="selectedSize"></span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitBtn" disabled>
+                <span class="btn-text">Process Document →</span>
+                <span class="btn-loading hidden">Processing...</span>
+            </button>
+        </form>
+
+        <div class="upload-tips">
+            <h4>💡 Supported formats</h4>
+            <ul>
+                <li><strong>PDF</strong> — Text or scanned (OCR applied automatically)</li>
+                <li><strong>Images</strong> — JPG, PNG (OCR extracts text)</li>
+                <li><strong>Text</strong> — Plain .txt files</li>
+                <li><strong>Word</strong> — .docx documents</li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const submitBtn = document.getElementById('submitBtn');
+const dropzoneContent = document.getElementById('dropzoneContent');
+const fileSelected = document.getElementById('fileSelected');
+const selectedName = document.getElementById('selectedName');
+const selectedSize = document.getElementById('selectedSize');
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+function handleFile(file) {
+    selectedName.textContent = file.name;
+    selectedSize.textContent = formatSize(file.size);
+    dropzoneContent.classList.add('hidden');
+    fileSelected.classList.remove('hidden');
+    submitBtn.disabled = false;
+}
+
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        handleFile(file);
+    }
+});
+
+document.getElementById('uploadForm').addEventListener('submit', () => {
+    submitBtn.querySelector('.btn-text').classList.add('hidden');
+    submitBtn.querySelector('.btn-loading').classList.remove('hidden');
+    submitBtn.disabled = true;
+});
+</script>
+{% endblock %}

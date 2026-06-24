@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}My Documents — IntelliDoc{% endblock %}
+
+{% block content %}
+<div class="list-page">
+    <div class="container">
+        <div class="dash-header">
+            <div>
+                <h1>My Documents</h1>
+                <p>All your processed documents in one place</p>
+            </div>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary">+ New Document</a>
+        </div>
+
+        {% if docs %}
+        <div class="docs-table docs-table-full">
+            <div class="docs-table-header">
+                <span>Document</span>
+                <span>Tool</span>
+                <span>Date</span>
+                <span>Status</span>
+                <span>Actions</span>
+            </div>
+            {% for doc in docs %}
+            <div class="doc-row doc-row-full">
+                <div class="doc-info">
+                    <div class="doc-icon">📄</div>
+                    <div>
+                        <span class="doc-name">{{ doc.title }}</span>
+                        <span class="doc-meta">{{ doc.get_file_size_display }} · {{ doc.file_type|upper }}</span>
+                    </div>
+                </div>
+                <span class="doc-tool">{{ doc.get_tool_used_display }}</span>
+                <span class="doc-date">{{ doc.uploaded_at|date:"M d, Y" }}</span>
+                <span class="doc-status status-{{ doc.status }}">{{ doc.status|capfirst }}</span>
+                <div class="doc-actions">
+                    {% if doc.status == 'done' %}
+                    <a href="{% url 'document_result' doc.id %}" class="btn btn-sm">View</a>
+                    {% endif %}
+                    <form method="POST" action="{% url 'delete_document' doc.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-danger"
+                                onclick="return confirm('Delete this document?')">Del</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <h3>No documents yet</h3>
+            <p>Process your first document using any of the AI tools</p>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary">Get Started →</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

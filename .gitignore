@@ -1,0 +1,30 @@
+# ─── Python ───────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ─── Django ───────────────────────────────
+*.log
+db.sqlite3
+db.sqlite3-journal
+/backend/media/
+/backend/staticfiles/
+
+# ─── Environment / secrets ────────────────
+.env
+.env.*
+!.env.example
+
+# ─── Node (report generator) ──────────────
+node_modules/
+report/node_modules/
+report/package-lock.json
+
+# ─── OS / editor ──────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
